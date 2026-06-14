@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>WC2026 Tracker</title>
+<style>
+:root{
+  /* "In the Sunshine" pastel palette */
+  /* #F0E2C3 sand | #DCECE9 soft teal | #F2EAE0 cream | #F6C7B3 peach | #C3DEDD sky teal | #82B2C0 steel */
+
+  /* backgrounds */
+  --bg:#F2EAE0;           /* cream — page background */
+  --card:#fdf8f4;         /* slightly warmer white for cards */
+  --card2:#F0E2C3;        /* sand — secondary surfaces */
+  --bdr:#ddd3c6;          /* warm sand border */
+  --bdr2:#c8bfb4;         /* slightly darker border for inputs */
+
+  /* text */
+  --txt:#3a2e24;          /* warm dark brown, readable on cream */
+  --mut:#8a7e72;          /* warm muted */
+  --mut2:#b0a898;         /* lighter muted */
+
+  /* accent (header, tabs, buttons) — steel blue from palette */
+  --acc:#4a8fa8;          /* deepened #82B2C0 for contrast */
+  --acc-d:rgba(74,143,168,.1);
+  --acc-b:rgba(74,143,168,.28);
+
+  /* medals */
+  --gold:#c8860a;--silver:#6a8090;--bronze:#9a5828;
+
+  /* ── PLAYER COLORS ── */
+  /* rtop — deep teal-green (darkened from #DCECE9) */
+  --p0:#1e7a62;
+  --p0d:rgba(30,122,98,.13);
+  --p0t:#0f5a46;
+  --p0bg:#d8f0ea;
+
+  /* jj — burnt orange (deepened from #F6C7B3 peach) */
+  --p1:#c45520;
+  --p1d:rgba(196,85,32,.12);
+  --p1t:#8a3810;
+  --p1bg:#fde8d8;
+
+  /* ang pao — deep rose pink */
+  --p2:#b8406a;
+  --p2d:rgba(184,64,106,.12);
+  --p2t:#882050;
+  --p2bg:#fde0ea;
+
+  /* result highlights */
+  --win:#d8f2e4;   --win-txt:#0a5e32; --win-bdr:#7acca0;
+  --draw:#e8e0d4;  --draw-txt:#5a5048; --draw-bdr:#b8aca0;
+  --loss:#fde0e0;  --loss-txt:#961818; --loss-bdr:#f0a0a0;
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:460px;margin:0 auto;min-height:100vh}
+
+/* ── HEADER ── */
+.hdr{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;background:var(--card);border-bottom:1px solid var(--bdr);position:sticky;top:0;z-index:50;box-shadow:0 1px 8px rgba(80,80,160,.08)}
+.hdr-ico{font-size:22px}
+.hdr-ttl{font-size:16px;font-weight:800;color:var(--acc);flex:1;letter-spacing:.01em}
+.hdr-upd{font-size:10px;color:var(--mut)}
+.hdr-btn{width:30px;height:30px;border-radius:50%;background:var(--acc-d);border:1px solid var(--acc-b);color:var(--acc);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* ── TABS ── */
+.tabs{display:flex;background:var(--card);border-bottom:2px solid var(--bdr);position:sticky;top:55px;z-index:49;overflow-x:auto}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1;min-width:54px;padding:10px 2px;text-align:center;font-size:10px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;transition:.15s;white-space:nowrap;font-weight:600;margin-bottom:-2px}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+
+/* ── PANEL ── */
+.panel{display:none;padding:12px 11px 90px}
+.panel.on{display:block}
+
+/* ── SECTION LABEL ── */
+.sl{font-size:9px;font-weight:800;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.sl::after{content:'';flex:1;height:1px;background:var(--bdr)}
+
+/* ── LEADERBOARD ── */
+.lb-card{border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:10px;position:relative;overflow:hidden;box-shadow:0 3px 12px rgba(60,40,20,.1)}
+.lb-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+
+
+
+/* player-tinted backgrounds */
+.lb-p0{background:#eef9f5;border-color:#b8dfd4}
+.lb-p1{background:#fef6ee;border-color:#f0d0b0}
+.lb-p2{background:#fef0f5;border-color:#f0c0d4}
+.lb-p0.lb-card::before{background:linear-gradient(90deg,#1e7a62,#2ea882)}
+.lb-p1.lb-card::before{background:linear-gradient(90deg,#c45520,#e07840)}
+.lb-p2.lb-card::before{background:linear-gradient(90deg,#b8406a,#d46090)}
+
+
+.lb-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.lb-icon{font-size:30px;line-height:1;flex-shrink:0;width:38px;text-align:center}
+.lb-info{flex:1;min-width:0}
+.lb-name{font-size:15px;font-weight:800;color:var(--txt)}
+.lb-flags{font-size:12px;color:var(--mut);margin-top:2px;letter-spacing:.06em}
+.lb-pts-col{text-align:right}
+.lb-pts{font-size:32px;font-weight:900;line-height:1}
+.lb-pts-lbl{font-size:9px;color:var(--mut);margin-top:2px}
+
+.lb-prog{height:4px;background:rgba(255,255,255,.45);border-radius:2px;margin-bottom:12px;overflow:hidden;border:1px solid rgba(255,255,255,.5)}
+.lb-prog-fill{height:100%;border-radius:2px;transition:width 1s ease}
+.pf0{background:var(--p0)}.pf1{background:var(--p1)}.pf2{background:var(--p2)}
+
+.lb-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:12px}
+.lb-st{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);border-radius:9px;padding:6px 2px;text-align:center}
+.lb-sv{font-size:13px;font-weight:800;color:var(--txt)}
+.lb-sl{font-size:9px;color:var(--mut);margin-top:2px;font-weight:500}
+
+/* match progress */
+.mp-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mp-lbl{font-size:9px;color:var(--mut);font-weight:600;width:26px}
+.mp-bg{flex:1;height:5px;background:rgba(255,255,255,.45);border-radius:3px;overflow:hidden;border:1px solid rgba(255,255,255,.5)}
+.mp-fill{height:100%;border-radius:3px;transition:width .8s}
+.mp-txt{font-size:9px;color:var(--mut);text-align:right;min-width:58px}
+
+/* form chips */
+.form-row{display:flex;align-items:center;gap:7px}
+.form-lbl{font-size:9px;color:var(--mut);font-weight:600;width:28px}
+.form-chips{display:flex;gap:3px}
+.fc{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800}
+.fc-W{background:var(--win);color:var(--win-txt);border:1px solid var(--win-bdr)}
+.fc-D{background:var(--draw);color:var(--draw-txt);border:1px solid var(--draw-bdr)}
+.fc-L{background:var(--loss);color:var(--loss-txt);border:1px solid var(--loss-bdr)}
+.fc-e{background:rgba(255,255,255,.45);color:var(--mut2);border:1px solid rgba(255,255,255,.6)}
+
+/* ── MATCH CARDS ── */
+.mc{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:11px 13px;margin-bottom:7px;box-shadow:0 1px 4px rgba(80,80,160,.05)}
+/* color the left border by owner */
+.mc.c0{border-left:4px solid var(--p0)}.mc.c1{border-left:4px solid var(--p1)}.mc.c2{border-left:4px solid var(--p2)}.mc.cx{border-left:4px solid var(--gold)}
+
+.mc-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.mc-tm{font-size:10px;color:var(--mut);font-weight:500}
+.mc-stage{font-size:9px;background:var(--bg);border:1px solid var(--bdr);padding:1px 6px;border-radius:5px;color:var(--mut);font-weight:600}
+.live-tag{font-size:9px;font-weight:800;color:#c02020;background:#fde8e8;border:1px solid #f0a0a0;padding:1px 5px;border-radius:4px;animation:blink 1.2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+
+.mc-body{display:flex;align-items:stretch;gap:0}
+/* home side */
+.mc-home{flex:1;padding-right:6px}
+.mc-away{flex:1;padding-left:6px;text-align:right}
+
+/* team name row */
+.mc-tn{font-size:13px;font-weight:600;color:var(--txt);display:flex;align-items:center;gap:4px}
+.mc-tn.owned{font-weight:800;font-size:15px}
+.mc-away .mc-tn{justify-content:flex-end}
+.mc-flag{font-size:18px}
+.owned .mc-flag{font-size:20px}
+
+/* result highlight band */
+.mc-home.res-W{background:var(--win);border-radius:10px 0 0 10px;padding:8px 8px 8px 10px;margin:-8px 0 -8px -10px}
+.mc-home.res-L{background:var(--loss);border-radius:10px 0 0 10px;padding:8px 8px 8px 10px;margin:-8px 0 -8px -10px}
+.mc-home.res-D{background:var(--draw);border-radius:10px 0 0 10px;padding:8px 8px 8px 10px;margin:-8px 0 -8px -10px}
+.mc-away.res-W{background:var(--win);border-radius:0 10px 10px 0;padding:8px 10px 8px 8px;margin:-8px -10px -8px 0}
+.mc-away.res-L{background:var(--loss);border-radius:0 10px 10px 0;padding:8px 10px 8px 8px;margin:-8px -10px -8px 0}
+.mc-away.res-D{background:var(--draw);border-radius:0 10px 10px 0;padding:8px 10px 8px 8px;margin:-8px -10px -8px 0}
+
+.mc-owner{font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;margin-top:4px}
+.oc0{background:var(--p0bg);color:var(--p0t);border:1px solid rgba(30,122,98,.25)}
+.oc1{background:var(--p1bg);color:var(--p1t);border:1px solid rgba(196,85,32,.25)}
+.oc2{background:var(--p2bg);color:var(--p2t);border:1px solid rgba(184,64,106,.25)}
+
+.mc-pts{font-size:11px;font-weight:800;padding:2px 6px;border-radius:5px;margin-top:3px;display:inline-block}
+.pts-W{background:var(--win);color:var(--win-txt);border:1px solid var(--win-bdr)}
+.pts-D{background:var(--draw);color:var(--draw-txt);border:1px solid var(--draw-bdr)}
+.pts-L{background:var(--loss);color:var(--loss-txt);border:1px solid var(--loss-bdr)}
+
+.mc-score{min-width:56px;display:flex;align-items:center;justify-content:center}
+.mc-sn{font-size:20px;font-weight:900;color:var(--txt);letter-spacing:.06em;text-align:center;line-height:1}
+.mc-vs{font-size:11px;color:var(--mut);font-weight:600;text-align:center}
+
+.mc-rank{font-size:9px;color:var(--mut2);margin-top:1px}
+.mc-away .mc-rank{text-align:right}
+
+/* ── UPCOMING ── */
+.uc{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:11px 13px;margin-bottom:7px;box-shadow:0 1px 4px rgba(80,80,160,.05)}
+.uc.c0{border-left:4px solid var(--p0)}.uc.c1{border-left:4px solid var(--p1)}.uc.c2{border-left:4px solid var(--p2)}.uc.cx{border-left:4px solid var(--gold)}
+.uc-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.uc-dt{font-size:11px;font-weight:700;color:var(--txt)}
+.uc-st{font-size:9px;background:var(--bg);border:1px solid var(--bdr);padding:1px 6px;border-radius:5px;color:var(--mut);font-weight:600}
+.uc-body{display:flex;align-items:center;gap:5px}
+.uc-t{flex:1}.uc-tn{font-size:13px;font-weight:600;color:var(--txt);display:flex;align-items:center;gap:4px}
+.uc-t.owned .uc-tn{font-weight:800;font-size:15px}
+.uc-away .uc-tn{justify-content:flex-end}
+.uc-tags{display:flex;gap:3px;margin-top:3px;flex-wrap:wrap;align-items:center}
+.uc-away .uc-tags{justify-content:flex-end}
+.uc-vs{min-width:30px;text-align:center;font-size:10px;color:var(--mut);font-weight:800}
+.nm{font-size:9px;background:rgba(232,160,32,.15);color:#8a5010;border:1px solid rgba(232,160,32,.3);padding:1px 5px;border-radius:4px;font-weight:700}
+.uc-rk{font-size:9px;color:var(--mut2)}
+
+/* ── CHART ── */
+.chart-legend{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap}
+.cl-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--txt);font-weight:600}
+.cl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+#chart-wrap{position:relative;width:100%;height:240px;background:#fdf8f4;border-radius:var(--r);border:1px solid var(--bdr);padding:12px 10px 8px;box-shadow:0 2px 10px rgba(60,40,20,.08);margin-bottom:10px}
+.chart-tooltip{position:absolute;background:var(--card);border:1px solid var(--bdr);border-radius:10px;padding:8px 11px;font-size:11px;pointer-events:none;display:none;z-index:10;min-width:110px;box-shadow:0 4px 16px rgba(80,80,160,.15)}
+.ct-date{font-size:9px;color:var(--mut);margin-bottom:5px;font-weight:700}
+.ct-row{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.ct-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* ── TEAMS ── */
+.pc{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;margin-bottom:10px;box-shadow:0 2px 8px rgba(80,80,160,.06)}
+.pc-hd{padding:10px 14px;display:flex;align-items:center;gap:8px}
+.ph0{background:var(--p0bg);border-bottom:1px solid rgba(30,122,98,.2)}
+.ph1{background:var(--p1bg);border-bottom:1px solid rgba(196,85,32,.2)}
+.ph2{background:var(--p2bg);border-bottom:1px solid rgba(184,64,106,.2)}
+.pc-ico{font-size:22px;width:26px;text-align:center}
+.pc-nm{font-size:13px;font-weight:800;flex:1;color:var(--txt)}
+.pc-st{font-size:10px;color:var(--mut);font-weight:500}
+.tr{display:flex;align-items:center;gap:7px;padding:8px 14px;border-bottom:1px solid var(--bdr);font-size:12px}
+.tr:last-child{border-bottom:none}
+.tr-flag{font-size:16px;width:20px;flex-shrink:0}
+.tr-nm{flex:1;font-weight:500;color:var(--txt)}
+.tp{font-size:9px;padding:1px 5px;border-radius:5px;font-weight:700}
+.tp1{background:rgba(200,134,10,.15);color:#7a5008}
+.tp2{background:rgba(30,122,98,.13);color:#0f5a46}
+.tp3{background:rgba(196,85,32,.13);color:#7a3010}
+.tp4{background:rgba(100,90,80,.08);color:var(--mut)}
+.tside{font-size:9px;padding:1px 4px;border-radius:4px;font-weight:700}
+.tsL{background:var(--p0bg);color:var(--p0t)}.tsR{background:var(--p2bg);color:var(--p2t)}
+.dt{font-size:9px;background:rgba(232,160,32,.12);color:#8a5010;border:1px solid rgba(232,160,32,.25);padding:1px 5px;border-radius:4px;font-weight:700}
+
+/* ── SPECIAL ── */
+.sp-card{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(80,80,160,.06)}
+.sp-ttl{font-size:13px;font-weight:800;color:var(--txt);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.sp-badge{font-size:9px;background:var(--acc-d);color:var(--acc);padding:2px 7px;border-radius:7px;font-weight:700;border:1px solid var(--acc-b)}
+label{font-size:10px;color:var(--mut);display:block;margin:7px 0 3px;font-weight:600}
+select,input[type=number],input[type=text],input[type=date]{width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--bdr2);border-radius:9px;color:var(--txt);font-size:12px;outline:none}
+select:focus,input:focus{border-color:var(--acc)}
+.info-box{font-size:10px;color:#7a5010;background:rgba(232,160,32,.1);border:1px solid rgba(232,160,32,.25);border-radius:8px;padding:6px 10px;margin:6px 0}
+.btn{width:100%;padding:11px;border:none;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;margin-top:10px}
+.btn-acc{background:var(--acc);color:#fff}.btn:hover{opacity:.85}
+.log-hd{font-size:10px;font-weight:800;color:var(--mut);margin-bottom:8px}
+.log-r{display:flex;align-items:flex-start;gap:7px;padding:7px 0;border-bottom:1px solid var(--bdr);font-size:11px}
+.log-r:last-child{border-bottom:none}
+.log-b{flex:1;line-height:1.6;color:var(--txt)}
+.log-d{font-size:9px;color:var(--mut2);margin-top:1px}
+.log-del{color:#c02020;cursor:pointer;font-size:13px;padding:2px;flex-shrink:0}
+
+/* misc */
+.fab{position:fixed;bottom:18px;right:14px;width:42px;height:42px;border-radius:50%;background:var(--acc);border:none;color:#fff;font-size:18px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(108,99,212,.3);z-index:99}
+.loading{text-align:center;padding:44px;color:var(--mut);font-size:12px}
+.spin{animation:sp 1s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px 16px;color:var(--mut);font-size:12px;background:var(--card);border-radius:var(--r);border:1px solid var(--bdr)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-ico">⚽</div>
+  <div class="hdr-ttl">WC2026 Tracker</div>
+  <div class="hdr-upd" id="hdr-upd">กำลังโหลด...</div>
+  <button class="hdr-btn" onclick="loadData()">↻</button>
+</div>
+
+<div class="tabs">
+  <div class="tab on" onclick="setTab(0)">🏆 Rank</div>
+  <div class="tab"    onclick="setTab(1)">✅ ผลการแข่งขัน</div>
+  <div class="tab"    onclick="setTab(2)">📅 กำลังมา</div>
+  <div class="tab"    onclick="setTab(3)">📈 กราฟ</div>
+  <div class="tab"    onclick="setTab(4)">👥 ทีม</div>
+  <div class="tab"    onclick="setTab(5)">⭐ พิเศษ</div>
+</div>
+
+<div class="panel on" id="p0"><div id="lb-wrap"><div class="loading"><span class="spin">⟳</span></div></div></div>
+<div class="panel"    id="p1"><div id="res-cnt"></div></div>
+<div class="panel"    id="p2"><div id="upc-cnt"></div></div>
+<div class="panel"    id="p3">
+  <div class="chart-legend">
+    <div class="cl-item"><div class="cl-dot" style="background:#1e7a62"></div>🐯 rtop</div>
+    <div class="cl-item"><div class="cl-dot" style="background:#c45520"></div>🐦 jj</div>
+    <div class="cl-item"><div class="cl-dot" style="background:#b8406a"></div>🐶 ang pao</div>
+  </div>
+  <div id="chart-wrap">
+    <canvas id="myChart" role="img" aria-label="Cumulative score chart for rtop, jj, ang pao" style="background:transparent">Score chart</canvas>
+    <div class="chart-tooltip" id="tt"><div class="ct-date" id="tt-date"></div><div id="tt-rows"></div></div>
+  </div>
+  <div id="chart-empty" class="empty" style="display:none">📊 ยังไม่มีข้อมูลกราฟ — รอแมตช์แรกจบ</div>
+</div>
+<div class="panel"    id="p4"><div id="teams-cnt"></div></div>
+<div class="panel"    id="p5">
+  <div class="sp-card">
+    <div class="sp-ttl">เพิ่มคะแนนพิเศษ <span class="sp-badge">admin</span></div>
+    <label>ผู้เล่น</label>
+    <select id="sp-player">
+      <option value="rtop">🐯 rtop</option>
+      <option value="jj">🐦 jj</option>
+      <option value="ang pao">🐶 ang pao</option>
+    </select>
+    <label>ประเภท</label>
+    <select id="sp-type" onchange="onTypeChange()">
+      <option value="upset">ล้มยักษ์โบนัส</option>
+      <option value="draft">Draft ทีมใหม่ (-2 cost)</option>
+      <option value="final">Final Bonus</option>
+      <option value="custom">อื่นๆ</option>
+    </select>
+    <div id="draft-sec" style="display:none">
+      <label>ชื่อทีมที่ Draft</label>
+      <input type="text" id="sp-dt" placeholder="เช่น South Korea">
+      <label>มีผลตั้งแต่วันที่</label>
+      <input type="date" id="sp-dd">
+      <div class="info-box">⚠️ คะแนนนับเฉพาะแมตช์ตั้งแต่วันที่เลือก ไม่ย้อนหลัง</div>
+    </div>
+    <label>คะแนน</label>
+    <input type="number" id="sp-pts" placeholder="เช่น 4 หรือ -2">
+    <label>หมายเหตุ</label>
+    <input type="text" id="sp-note" placeholder="เช่น Japan upset Spain +4">
+    <button class="btn btn-acc" onclick="addSpecial()">บันทึก ✓</button>
+  </div>
+  <div class="sp-card">
+    <div class="log-hd">ประวัติคะแนนพิเศษ</div>
+    <div id="sp-log"></div>
+  </div>
+</div>
+
+<button class="fab" onclick="loadData()">↻</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const SHEET_URL='https://script.google.com/macros/s/AKfycbzM1svrN5ocIcrw4yzV39wfgilKsXceKuTNiZgRZLRiWkf0PPVpbCu2hXHPd-fDRu9R8A/exec';
+
+/* ── FLAG MAP ── */
+const FLAGS={
+  // Our 24 teams
+  'England':'🏴󠁧󠁢󠁥󠁮󠁧󠁿','Brazil':'🇧🇷','Netherlands':'🇳🇱','Norway':'🇳🇴','Mexico':'🇲🇽','USA':'🇺🇸',
+  'Switzerland':'🇨🇭','Canada':'🇨🇦','Argentina':'🇦🇷','Portugal':'🇵🇹','Belgium':'🇧🇪','Uruguay':'🇺🇾',
+  'Colombia':'🇨🇴','Turkey':'🇹🇷','Ivory Coast':'🇨🇮','Austria':'🇦🇹','France':'🇫🇷','Spain':'🇪🇸',
+  'Morocco':'🇲🇦','Germany':'🇩🇪','Japan':'🇯🇵','Croatia':'🇭🇷','Sweden':'🇸🇪','Senegal':'🇸🇳',
+  // Other WC2026 teams (opponent teams that may appear in match cards)
+  'Mexico':'🇲🇽','South Africa':'🇿🇦','South Korea':'🇰🇷','Czechia':'🇨🇿',
+  'Bosnia and Herzegovina':'🇧🇦','Bosnia-Herzegovina':'🇧🇦','Qatar':'🇶🇦',
+  'Haiti':'🇭🇹','Scotland':'🏴󠁧󠁢󠁳󠁣󠁴󠁿','Paraguay':'🇵🇾','Australia':'🇦🇺','Türkiye':'🇹🇷',
+  'Curaçao':'🇨🇼','Curacao':'🇨🇼','Ecuador':'🇪🇨',
+  'Egypt':'🇪🇬','Iran':'🇮🇷','New Zealand':'🇳🇿','Cabo Verde':'🇨🇻','Saudi Arabia':'🇸🇦',
+  'Iraq':'🇮🇶','Algeria':'🇩🇿','Jordan':'🇯🇴','Congo DR':'🇨🇩','Uzbekistan':'🇺🇿',
+  'Ghana':'🇬🇭','Panama':'🇵🇦',
+  'United States':'🇺🇸','Côte d\'Ivoire':'🇨🇮','Korea Republic':'🇰🇷',
+  'China PR':'🇨🇳','China':'🇨🇳','Venezuela':'🇻🇪','Chile':'🇨🇱','Peru':'🇵🇪',
+  'Honduras':'🇭🇳','Costa Rica':'🇨🇷','Jamaica':'🇯🇲','Guatemala':'🇬🇹','Cuba':'🇨🇺',
+  'Trinidad and Tobago':'🇹🇹','El Salvador':'🇸🇻','Nicaragua':'🇳🇮','Belize':'🇧🇿',
+  'Bolivia':'🇧🇴','Tunisia':'🇹🇳','Cameroon':'🇨🇲','Nigeria':'🇳🇬','Mali':'🇲🇱',
+  'Tanzania':'🇹🇿','Zimbabwe':'🇿🇼','Sudan':'🇸🇩','Guinea':'🇬🇳','Comoros':'🇰🇲',
+  'Kenya':'🇰🇪','Namibia':'🇳🇦','Uganda':'🇺🇬','Rwanda':'🇷🇼','Ethiopia':'🇪🇹',
+  'Zambia':'🇿🇲','Mozambique':'🇲🇿','Mauritania':'🇲🇷','Liberia':'🇱🇷',
+  'Philippines':'🇵🇭','Vietnam':'🇻🇳','Indonesia':'🇮🇩','Thailand':'🇹🇭','India':'🇮🇳',
+  'Bahrain':'🇧🇭','Oman':'🇴🇲','Yemen':'🇾🇪','Syria':'🇸🇾','Palestine':'🇵🇸',
+  'Greece':'🇬🇷','Ukraine':'🇺🇦','Hungary':'🇭🇺','Romania':'🇷🇴','Slovakia':'🇸🇰',
+  'Slovenia':'🇸🇮','Finland':'🇫🇮','Denmark':'🇩🇰','Serbia':'🇷🇸','Albania':'🇦🇱',
+  'Georgia':'🇬🇪','Iceland':'🇮🇸','Ireland':'🇮🇪','Wales':'🏴󠁧󠁢󠁷󠁬󠁳󠁿','Northern Ireland':'🇬🇧',
+  'Czech Republic':'🇨🇿',
+};
+// Helper: get flag for any team name, fallback to ⚽
+function F(name){return FLAGS[name]||'⚽';}
+
+const PLAYERS={
+  rtop:     {teams:['England','Brazil','Netherlands','Norway','Mexico','USA','Switzerland','Canada'],    pi:0},
+  jj:       {teams:['Argentina','Portugal','Belgium','Uruguay','Colombia','Turkey','Ivory Coast','Austria'],pi:1},
+  'ang pao':{teams:['France','Spain','Morocco','Germany','Japan','Croatia','Sweden','Senegal'],          pi:2},
+};
+const TEAM_DATA={
+  'England':{rank:3,side:'R',tier:1},'Brazil':{rank:5,side:'L',tier:1},
+  'Netherlands':{rank:8,side:'L',tier:2},'Norway':{rank:9,side:'R',tier:2},
+  'Mexico':{rank:17,side:'L',tier:3},'USA':{rank:13,side:'L',tier:3},
+  'Switzerland':{rank:19,side:'L',tier:4},'Canada':{rank:22,side:'L',tier:4},
+  'Argentina':{rank:6,side:'R',tier:1},'Portugal':{rank:4,side:'R',tier:1},
+  'Belgium':{rank:10,side:'R',tier:2},'Uruguay':{rank:12,side:'R',tier:2},
+  'Colombia':{rank:14,side:'R',tier:3},'Turkey':{rank:18,side:'L',tier:3},
+  'Ivory Coast':{rank:24,side:'R',tier:4},'Austria':{rank:23,side:'R',tier:4},
+  'France':{rank:2,side:'R',tier:1},'Spain':{rank:1,side:'R',tier:1},
+  'Morocco':{rank:11,side:'L',tier:2},'Germany':{rank:7,side:'L',tier:2},
+  'Japan':{rank:15,side:'L',tier:3},'Croatia':{rank:16,side:'R',tier:3},
+  'Sweden':{rank:21,side:'L',tier:4},'Senegal':{rank:20,side:'R',tier:4},
+};
+const TIER_LBL={1:'เต็ง',2:'หัวแถว',3:'ม้ามืด',4:'กลาง'};
+const TIER_CLS={1:'tp1',2:'tp2',3:'tp3',4:'tp4'};
+const MEDALS=['🥇','🥈','🥉'];
+const PNAMES=['rtop','jj','ang pao'];
+const PICONS={'rtop':'🐯','jj':'🐦','ang pao':'🐶'};
+const OC_CLS={'rtop':'oc0','jj':'oc1','ang pao':'oc2'};
+const PC_HDR={0:'ph0',1:'ph1',2:'ph2'};
+const PCOL=['#1e7a62','#c45520','#b8406a'];
+
+let specialLog=JSON.parse(localStorage.getItem('wc2026_sp')||'[]');
+let cachedData=null;
+let currentTab=0;
+let chartInst=null;
+
+function buildOwnerMap(){
+  const m={};
+  Object.entries(PLAYERS).forEach(([o,pd])=>pd.teams.forEach(t=>m[t]=o));
+  specialLog.filter(s=>s.type==='draft'&&s.draftTeam).forEach(s=>{m[s.draftTeam]=s.player;});
+  return m;
+}
+function oidx(o){return PNAMES.indexOf(o);}
+
+/* ── TABS ── */
+function setTab(n){
+  currentTab=n;
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('on',i===n));
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('on',i===n));
+  if(n===4)renderTeams();
+  if(n===5)renderSpecialLog();
+  if(cachedData){
+    const all=cachedData.allMatches||[];
+    if(n===0)renderLB(cachedData.scores,all);
+    if(n===1)renderResults(cachedData);
+    if(n===2)renderUpcoming(cachedData);
+    if(n===3)renderChart(cachedData);
+  }
+}
+
+/* ── LOAD ── */
+async function loadData(){
+  document.getElementById('hdr-upd').innerHTML='<span class="spin">⟳</span>';
+  try{
+    // Use no-cors mode via proxy trick — append callback for JSONP-style, or just fetch directly
+    const r=await fetch(SHEET_URL+'?t='+Date.now(),{
+      method:'GET',
+      headers:{'Content-Type':'application/json'},
+      redirect:'follow',
+    });
+    const text=await r.text();
+    // Apps Script may redirect; parse JSON from text
+    let d;
+    try{d=JSON.parse(text);}
+    catch(e2){
+      // Try to extract JSON from possible HTML wrapper
+      const m=text.match(/\{[\s\S]*\}/);
+      if(m)d=JSON.parse(m[0]);
+      else throw new Error('Invalid JSON: '+text.slice(0,100));
+    }
+    cachedData=d;
+    const all=d.allMatches||[];
+    if(currentTab===0)renderLB(d.scores,all);
+    if(currentTab===1)renderResults(d);
+    if(currentTab===2)renderUpcoming(d);
+    if(currentTab===3)renderChart(d);
+    const t=new Date(d.updatedAt);
+    document.getElementById('hdr-upd').textContent=t.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    console.error('loadData error:',e);
+    document.getElementById('hdr-upd').textContent='Error: '+e.message.slice(0,30);
+    renderLBFallback();
+  }
+}
+
+/* ── FORM from allMatches ── */
+function getFormMap(allMatches){
+  const om=buildOwnerMap();
+  const form={'rtop':[],'jj':[],'ang pao':[]};
+  const fin=allMatches.filter(m=>m['Status']==='FINISHED').sort((a,b)=>new Date(b['Date'])-new Date(a['Date']));
+  fin.forEach(m=>{
+    const hs=Number(m['Home Score']),as=Number(m['Away Score']);
+    const ho=om[m['Home Team']],ao=om[m['Away Team']];
+    const isKO=!(m['Stage']||'').includes('GROUP');
+    if(ho&&form[ho]&&form[ho].length<5){
+      const r=isKO?(hs>as?'W':'L'):(hs>as?'W':hs===as?'D':'L');
+      form[ho].unshift(r);
+    }
+    if(ao&&form[ao]&&form[ao].length<5&&ao!==ho){
+      const r=isKO?(as>hs?'W':'L'):(as>hs?'W':as===hs?'D':'L');
+      form[ao].unshift(r);
+    }
+  });
+  return form;
+}
+
+/* ── CUMULATIVE SCORE from allMatches ── */
+const CHART_START='2026-06-12'; // WC2026 opening day
+
+function buildChartFromMatches(allMatches){
+  const om=buildOwnerMap();
+  const lp={'rtop':0,'jj':0,'ang pao':0};
+  specialLog.forEach(s=>{if(lp[s.player]!==undefined)lp[s.player]+=Number(s.pts)||0;});
+
+  // Only FINISHED matches from June 12 onwards, sorted by date
+  const fin=allMatches
+    .filter(m=>m['Status']==='FINISHED' && (m['Date']||'').split(' ')[0]>=CHART_START)
+    .sort((a,b)=>new Date(a['Date'])-new Date(b['Date']));
+
+  // Step 1: group ALL matches by calendar date (YYYY-MM-DD)
+  // Each date key maps to an array of matches played that day
+  const byDate={};
+  fin.forEach(m=>{
+    const d=(m['Date']||'').split(' ')[0];
+    if(!byDate[d])byDate[d]=[];
+    byDate[d].push(m);
+  });
+
+  // Step 2: iterate dates in order, keep running cumulative total
+  // Result: ONE data point per calendar day that had matches
+  const cumul={'rtop':0,'jj':0,'ang pao':0};
+  const result=[];
+
+  // Always start at June 12 with 0 (even if no matches that day)
+  result.push({date:CHART_START,rtop:0,jj:0,'ang pao':0});
+
+  const matchDays=Object.keys(byDate).sort();
+  matchDays.forEach(d=>{
+    // Process every match on this day, accumulating into cumul
+    byDate[d].forEach(m=>{
+      const hs=Number(m['Home Score']),as=Number(m['Away Score']);
+      const ho=om[m['Home Team']],ao=om[m['Away Team']];
+      const isKO=!(m['Stage']||'').includes('GROUP');
+      let winner=null;
+      if(hs>as)winner='home';else if(as>hs)winner='away';
+      if(!isKO){
+        if(ho)cumul[ho]+=(winner==='home'?3:winner===null?1:0);
+        if(ao&&ao!==ho)cumul[ao]+=(winner==='away'?3:winner===null?1:0);
+      } else {
+        if(ho&&winner==='home')cumul[ho]+=3;
+        if(ao&&winner==='away')cumul[ao]+=3;
+      }
+    });
+    // ONE snapshot per day — end-of-day cumulative score
+    result.push({date:d,rtop:cumul.rtop,jj:cumul.jj,'ang pao':cumul['ang pao']});
+  });
+
+  // Add special bonus pts to the last point only
+  if(result.length>0){
+    const last=result[result.length-1];
+    last.rtop+=lp.rtop;last.jj+=lp.jj;last['ang pao']+=lp['ang pao'];
+  }
+  return result;
+}
+
+/* ── LEADERBOARD ── */
+function renderLB(scores,allMatches){
+  if(!scores||!scores.length){renderLBFallback();return;}
+  const lp={'rtop':0,'jj':0,'ang pao':0};
+  specialLog.forEach(s=>{if(lp[s.player]!==undefined)lp[s.player]+=Number(s.pts)||0;});
+  const fm=getFormMap(allMatches||[]);
+  const rows=scores.map(s=>({
+    p:s['Player'],g:Number(s['Group Pts'])||0,k:Number(s['KO Pts'])||0,
+    u:Number(s['Upset Bonus'])||0,
+    m:Number(s['Matches Played'])||0,tot:Number(s['Total Scheduled'])||0,
+    total:(Number(s['Total'])||0)+(lp[s['Player']]||0)
+  })).sort((a,b)=>b.total-a.total);
+  const maxT=Math.max(...rows.map(r=>r.total),1);
+  document.getElementById('lb-wrap').innerHTML=rows.map((r,i)=>{
+    const pi=oidx(r.p);
+    const pct=Math.round(r.total/maxT*100);
+    const fa=fm[r.p]||[];
+    const fh=Array(5-fa.length).fill('<div class="fc fc-e">–</div>').join('')+fa.map(f=>`<div class="fc fc-${f}">${f}</div>`).join('');
+    const la=lp[r.p];
+    const played=r.m,total=r.tot,remain=Math.max(total-played,0);
+    const mpct=total>0?Math.round(played/total*100):0;
+    return `<div class="lb-card r${i+1} lb-p${pi}">
+      <div class="lb-top">
+        <div class="lb-icon">${PICONS[r.p]}</div>
+        <div class="lb-info">
+          <div class="lb-name">${MEDALS[i]||''} ${r.p}</div>
+          <div class="lb-flags">${(PLAYERS[r.p]?.teams||[]).map(t=>F(t)).join(' ')}</div>
+        </div>
+        <div class="lb-pts-col">
+          <div class="lb-pts" style="color:${PCOL[pi]}">${r.total}</div>
+          <div class="lb-pts-lbl">คะแนน</div>
+        </div>
+      </div>
+      <div class="lb-prog"><div class="lb-prog-fill pf${pi}" style="width:${pct}%"></div></div>
+      <div class="lb-stats">
+        <div class="lb-st"><div class="lb-sv">${r.g}</div><div class="lb-sl">กลุ่ม</div></div>
+        <div class="lb-st"><div class="lb-sv">${r.k}</div><div class="lb-sl">KO</div></div>
+        <div class="lb-st"><div class="lb-sv">${r.u>0?'+':''}${r.u}</div><div class="lb-sl">ล้มยักษ์</div></div>
+        <div class="lb-st"><div class="lb-sv" style="color:${la>=0?PCOL[pi]:'#c02020'}">${la>=0?'+':''}${la}</div><div class="lb-sl">พิเศษ</div></div>
+        <div class="lb-st"><div class="lb-sv">${r.m}</div><div class="lb-sl">แข่งแล้ว</div></div>
+      </div>
+      <div class="mp-row">
+        <div class="mp-lbl">นัด</div>
+        <div class="mp-bg"><div class="mp-fill" style="width:${mpct}%;background:${PCOL[pi]}"></div></div>
+        <div class="mp-txt">${played}/${total} <span style="color:var(--mut2)">เหลือ ${remain}</span></div>
+      </div>
+      <div class="form-row">
+        <div class="form-lbl">FORM</div>
+        <div class="form-chips">${fh}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderLBFallback(){
+  document.getElementById('lb-wrap').innerHTML=PNAMES.map((p,i)=>`<div class="lb-card r${i+1} lb-p${i}">
+    <div class="lb-top">
+      <div class="lb-icon">${PICONS[p]}</div>
+      <div class="lb-info"><div class="lb-name">${MEDALS[i]||''} ${p}</div><div class="lb-flags">กำลังโหลด...</div></div>
+      <div class="lb-pts-col"><div class="lb-pts" style="color:${PCOL[i]}">—</div></div>
+    </div>
+  </div>`).join('');
+}
+
+/* ── RESULTS ── */
+function renderResults(data){
+  const el=document.getElementById('res-cnt');
+  const all=data.allMatches||[];
+  if(!all.length){el.innerHTML='<div class="empty">⚠️ ไม่มีข้อมูลจาก API<br>กรุณาตรวจสอบ Apps Script</div>';return;}
+  const om=buildOwnerMap();
+  const rel=all.filter(m=>{
+    const h=om[m['Home Team']],a=om[m['Away Team']];
+    return (h||a)&&m['Status']==='FINISHED';
+  }).sort((a,b)=>new Date(b['Date'])-new Date(a['Date']));
+  if(!rel.length){el.innerHTML='<div class="empty">⏳ ยังไม่มีผลการแข่งขัน</div>';return;}
+  const bd={};
+  rel.forEach(m=>{const d=(m['Date']||'').split(' ')[0];(bd[d]=bd[d]||[]).push(m);});
+  let html='';
+  Object.entries(bd).forEach(([d,ms])=>{
+    html+=`<div class="sl">${new Date(d).toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'})}</div>`;
+    ms.forEach(m=>html+=buildMC(m,om));
+  });
+  el.innerHTML=html;
+}
+
+/* ── MATCH CARD ── */
+function buildMC(m,om){
+  const hT=m['Home Team'],aT=m['Away Team'];
+  const hO=om[hT],aO=om[aT];
+  const isLive=m['Status']==='IN_PLAY'||m['Status']==='PAUSED';
+  const isDone=m['Status']==='FINISHED';
+  const hs=m['Home Score']!==undefined?m['Home Score']:'';
+  const as=m['Away Score']!==undefined?m['Away Score']:'';
+  const rawTime=(m['Date']||'').split(' ')[1]||'';
+  const time=rawTime?rawTime+' น.':'';
+  const stage=(m['Stage']||'').replace(/_/g,' ');
+  const isKO=!(m['Stage']||'').includes('GROUP');
+
+  // Determine result
+  let hRes='',aRes='';
+  let hPts='',aPts='';
+  if(isDone&&hs!==''&&as!==''){
+    const h=Number(hs),a=Number(as);
+    if(h>a){hRes='W';aRes='L';}
+    else if(a>h){hRes='L';aRes='W';}
+    else{hRes='D';aRes='D';}
+    if(isKO){hPts=h>a?'+3':'0';aPts=a>h?'+3':'0';}
+    else{hPts=h>a?'+3':h===a?'+1':'0';aPts=a>h?'+3':a===h?'+1':'0';}
+  }
+
+  // Card border color
+  const hi=oidx(hO),ai=oidx(aO);
+  let cardCls='mc';
+  if(hO&&aO&&hO!==aO)cardCls+=' cx';
+  else if(hO)cardCls+=` c${hi}`;
+  else if(aO)cardCls+=` c${ai}`;
+
+  // Home side
+  const hFlag=F(hT);
+  const aFlag=F(aT);
+  const hOwned=!!hO,aOwned=!!aO;
+  const hResClass=hOwned&&hRes?` res-${hRes}`:'';
+  const aResClass=aOwned&&aRes?` res-${aRes}`:'';
+
+  const hPtsHTML=hOwned&&hPts?`<span class="mc-pts pts-${hRes}">${Number(hPts)>0?hPts:hPts}</span>`:'';
+  const aPtsHTML=aOwned&&aPts?`<span class="mc-pts pts-${aRes}">${Number(aPts)>0?aPts:aPts}</span>`:'';
+
+  return `<div class="${cardCls}">
+    <div class="mc-hd">
+      <span class="mc-tm">${time}</span>
+      <div style="display:flex;gap:4px;align-items:center">
+        <span class="mc-stage">${stage}</span>
+        ${isLive?'<span class="live-tag">● LIVE</span>':''}
+      </div>
+    </div>
+    <div class="mc-body">
+      <div class="mc-home${hResClass}">
+        <div class="mc-tn${hOwned?' owned':''}">
+          <span class="mc-flag">${hFlag}</span> ${hT}
+        </div>
+        <div class="mc-rank">#${TEAM_DATA[hT]?.rank||'?'}</div>
+        ${hOwned?`<div style="margin-top:3px;display:flex;gap:4px;align-items:center">
+          <span class="mc-owner ${OC_CLS[hO]}">${PICONS[hO]} ${hO}</span>
+          ${hPtsHTML}
+        </div>`:''}
+      </div>
+      <div class="mc-score">
+        ${isDone||isLive?`<div class="mc-sn">${hs}–${as}</div>`:'<div class="mc-vs">VS</div>'}
+      </div>
+      <div class="mc-away${aResClass}">
+        <div class="mc-tn${aOwned?' owned':''}">
+          ${aT} <span class="mc-flag">${aFlag}</span>
+        </div>
+        <div class="mc-rank" style="text-align:right">#${TEAM_DATA[aT]?.rank||'?'}</div>
+        ${aOwned?`<div style="margin-top:3px;display:flex;gap:4px;align-items:center;justify-content:flex-end">
+          ${aPtsHTML}
+          <span class="mc-owner ${OC_CLS[aO]}">${PICONS[aO]} ${aO}</span>
+        </div>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── UPCOMING ── */
+function renderUpcoming(data){
+  const el=document.getElementById('upc-cnt');
+  const all=data.allMatches||[];
+  if(!all.length){el.innerHTML='<div class="empty">⚠️ ไม่มีข้อมูลจาก API</div>';return;}
+  const om=buildOwnerMap();
+  const today=new Date().toISOString().split('T')[0];
+  const rel=all.filter(m=>{
+    const h=om[m['Home Team']],a=om[m['Away Team']];
+    return (h||a)&&m['Status']!=='FINISHED';
+  }).sort((a,b)=>new Date(a['Date'])-new Date(b['Date']));
+  if(!rel.length){el.innerHTML='<div class="empty">✅ ทีมทุกทีมแข่งครบแล้ว!</div>';return;}
+  const fin={'rtop':0,'jj':0,'ang pao':0};
+  all.filter(m=>m['Status']==='FINISHED').forEach(m=>{
+    const h=om[m['Home Team']],a=om[m['Away Team']];
+    if(h)fin[h]++;if(a&&a!==h)fin[a]++;
+  });
+  const upCnt={'rtop':0,'jj':0,'ang pao':0};
+  const bd={};rel.forEach(m=>{const d=(m['Date']||'').split(' ')[0];(bd[d]=bd[d]||[]).push(m);});
+  let html='';
+  Object.entries(bd).forEach(([d,ms])=>{
+    const isToday=d===today;
+    html+=`<div class="sl">${isToday?'⚡ วันนี้':new Date(d).toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'})}</div>`;
+    ms.forEach(m=>{
+      const h=om[m['Home Team']],a=om[m['Away Team']];
+      if(h)upCnt[h]++;if(a&&a!==h)upCnt[a]++;
+      html+=buildUC(m,om,h?fin[h]+upCnt[h]:0,a?fin[a]+upCnt[a]:0);
+    });
+  });
+  el.innerHTML=html;
+}
+
+function buildUC(m,om,hN,aN){
+  const hT=m['Home Team'],aT=m['Away Team'];
+  const hO=om[hT],aO=om[aT];
+  const rawT=(m['Date']||'').split(' ')[1]||'';
+  const time=rawT?rawT+' น.':'เร็วๆ นี้';
+  const stage=(m['Stage']||'').replace(/_/g,' ');
+  const hi=oidx(hO),ai=oidx(aO);
+  let cls='uc';
+  if(hO&&aO&&hO!==aO)cls+=' cx';
+  else if(hO)cls+=` c${hi}`;
+  else if(aO)cls+=` c${ai}`;
+  const hF=F(hT),aF=F(aT);
+  return `<div class="${cls}">
+    <div class="uc-hd"><div class="uc-dt">${time}</div><span class="uc-st">${stage}</span></div>
+    <div class="uc-body">
+      <div class="uc-t${hO?' owned':''}">
+        <div class="uc-tn"><span>${hF}</span>${hT}</div>
+        <div class="uc-tags">
+          ${hO?`<span class="mc-owner ${OC_CLS[hO]}">${PICONS[hO]} ${hO}</span>`:''}
+          ${hN?`<span class="nm">นัดที่ ${hN}</span>`:''}
+          <span class="uc-rk">#${TEAM_DATA[hT]?.rank||'?'}</span>
+        </div>
+      </div>
+      <div class="uc-vs">VS</div>
+      <div class="uc-t uc-away${aO?' owned':''}">
+        <div class="uc-tn">${aT}<span>${aF}</span></div>
+        <div class="uc-tags" style="justify-content:flex-end">
+          <span class="uc-rk">#${TEAM_DATA[aT]?.rank||'?'}</span>
+          ${aN?`<span class="nm">นัดที่ ${aN}</span>`:''}
+          ${aO?`<span class="mc-owner ${OC_CLS[aO]}">${PICONS[aO]} ${aO}</span>`:''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── CHART ── */
+function renderChart(data){
+  const wrap=document.getElementById('chart-wrap');
+  const empty=document.getElementById('chart-empty');
+
+  // Try scoreHistory from Sheet first; fallback to computing from allMatches
+  // Use computed chart data from allMatches (always accurate, no Sheet dependency)
+  let hist=[];
+  if((data.allMatches||[]).length){
+    hist=buildChartFromMatches(data.allMatches);
+  } else if((data.scoreHistory||[]).length){
+    // Fallback: Sheet ScoreHistory — normalize date key, filter from start
+    hist=(data.scoreHistory||[])
+      .filter(h=>(h['Date']||'').split(' ')[0]>=CHART_START)
+      .map(h=>({...h,date:h['Date']}));
+    if(!hist.length||hist[0].date!==CHART_START){
+      hist=[{date:CHART_START,rtop:0,jj:0,'ang pao':0},...hist];
+    }
+  }
+
+  if(!hist.length){wrap.style.display='none';empty.style.display='block';return;}
+  wrap.style.display='block';empty.style.display='none';
+
+  // Normalize: support both .date and .Date keys, strip time, deduplicate
+  const seen=new Set();
+  hist=hist.filter(h=>{
+    const d=(h.date||h['Date']||'').split(' ')[0];
+    if(!d||seen.has(d))return false;
+    seen.add(d);h._d=d;return true;
+  });
+  const labels=hist.map(h=>
+    new Date(h._d).toLocaleDateString('th-TH',{day:'numeric',month:'short'})
+  );
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  const ctx=document.getElementById('myChart').getContext('2d');
+
+  // Helper: parse hex color to rgb
+  function hexRgb(hex){
+    return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
+  }
+
+  const mkDs=(key,col)=>({
+    label:key,
+    data:hist.map(h=>Math.round(Number(h[key])||0)),
+    borderColor:col,
+    backgroundColor:col,   // placeholder — replaced in afterLayout plugin
+    borderWidth:2.8,
+    pointRadius:4,pointHoverRadius:7,
+    tension:.35,fill:true,
+    pointBackgroundColor:col,
+    pointBorderColor:'#fff',pointBorderWidth:2,
+  });
+  const ds=[
+    mkDs('rtop',   PCOL[0]),
+    mkDs('jj',     PCOL[1]),
+    mkDs('ang pao',PCOL[2]),
+  ];
+
+  // Plugin: build proper canvas gradients after chart layout (so height is known)
+  const gradientPlugin={
+    id:'gradientFill',
+    afterLayout(chart){
+      const {top,bottom}=chart.chartArea;
+      const h=bottom-top;
+      chart.data.datasets.forEach(ds=>{
+        const col=ds.borderColor;
+        const [r,g,b]=hexRgb(col);
+        const grad=ctx.createLinearGradient(0,top,0,bottom);
+        grad.addColorStop(0,`rgba(${r},${g},${b},0.28)`);
+        grad.addColorStop(0.65,`rgba(${r},${g},${b},0.05)`);
+        grad.addColorStop(1,`rgba(${r},${g},${b},0)`);
+        ds.backgroundColor=grad;
+      });
+    }
+  };
+  chartInst=new Chart(ctx,{
+    type:'line',data:{labels,datasets:ds},plugins:[gradientPlugin],
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          enabled:false,
+          external(context){
+            const tt=document.getElementById('tt');
+            if(context.tooltip.opacity===0){tt.style.display='none';return;}
+            const pts=context.tooltip.dataPoints;
+            document.getElementById('tt-date').textContent=context.tooltip.title[0]||'';
+            document.getElementById('tt-rows').innerHTML=[...pts].sort((a,b)=>b.parsed.y-a.parsed.y).map(d=>`
+              <div class="ct-row">
+                <div class="ct-dot" style="background:${d.dataset.borderColor}"></div>
+                <span style="font-size:10px;color:var(--mut)">${d.dataset.label}</span>
+                <span style="margin-left:auto;font-weight:800;font-size:12px;color:var(--txt)">${Math.round(d.parsed.y)}</span>
+              </div>`).join('');
+            const pos=context.chart.canvas.getBoundingClientRect();
+            const x=context.tooltip.caretX,cw=pos.width;
+            tt.style.display='block';
+            tt.style.left=(x>cw/2?x-tt.offsetWidth-12:x+12)+'px';
+            tt.style.top=Math.max(context.tooltip.caretY-20,4)+'px';
+          }
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(58,46,36,.06)'},ticks:{color:'#8a7e72',font:{size:9},maxRotation:45,maxTicksLimit:12}},
+        y:{
+          grid:{color:'rgba(58,46,36,.06)'},
+          ticks:{color:'#8a7e72',font:{size:10},stepSize:3},
+          beginAtZero:true,
+          title:{display:true,text:'คะแนนสะสม',color:'#8a7e72',font:{size:9}},
+        },
+      }
+    }
+  });
+}
+
+/* ── TEAMS ── */
+function renderTeams(){
+  const pt={'rtop':[...PLAYERS.rtop.teams],'jj':[...PLAYERS.jj.teams],'ang pao':[...PLAYERS['ang pao'].teams]};
+  specialLog.filter(s=>s.type==='draft'&&s.draftTeam).forEach(s=>{
+    if(pt[s.player]&&!pt[s.player].includes(s.draftTeam))pt[s.player].push(s.draftTeam);
+  });
+  document.getElementById('teams-cnt').innerHTML=Object.entries(pt).map(([pn,teams],pi)=>{
+    const rows=teams.map(t=>{
+      const td=TEAM_DATA[t]||{};
+      const isDraft=!PLAYERS[pn]?.teams.includes(t);
+      return `<div class="tr">
+        <span class="tr-flag">${F(t)}</span>
+        <span class="tr-nm">${t}</span>
+        ${isDraft?'<span class="dt">Draft</span>':''}
+        <span class="tp ${TIER_CLS[td.tier]||'tp4'}">${TIER_LBL[td.tier]||'?'} #${td.rank||'?'}</span>
+        <span class="tside tsL" style="${td.side==='R'?'display:none':''}">L</span>
+        <span class="tside tsR" style="${td.side!=='R'?'display:none':''}">R</span>
+      </div>`;
+    }).join('');
+    const lc=teams.filter(t=>TEAM_DATA[t]?.side==='L').length;
+    const rc=teams.filter(t=>TEAM_DATA[t]?.side==='R').length;
+    return `<div class="pc">
+      <div class="pc-hd ${PC_HDR[pi]}">
+        <div class="pc-ico">${PICONS[pn]}</div>
+        <div class="pc-nm">${pn}</div>
+        <div class="pc-st">${teams.length} ทีม · L:${lc} R:${rc}</div>
+      </div>${rows}
+    </div>`;
+  }).join('');
+}
+
+/* ── SPECIAL ── */
+function onTypeChange(){
+  const t=document.getElementById('sp-type').value;
+  document.getElementById('draft-sec').style.display=t==='draft'?'block':'none';
+  if(t==='draft'){
+    document.getElementById('sp-pts').value='-2';
+    document.getElementById('sp-dd').value=new Date().toISOString().split('T')[0];
+  }
+}
+function addSpecial(){
+  const player=document.getElementById('sp-player').value;
+  const type=document.getElementById('sp-type').value;
+  const pts=Number(document.getElementById('sp-pts').value);
+  const note=document.getElementById('sp-note').value.trim();
+  const dT=document.getElementById('sp-dt')?.value.trim()||'';
+  const dD=document.getElementById('sp-dd')?.value||'';
+  if(isNaN(pts)||pts===0){alert('ใส่จำนวนคะแนนด้วย');return;}
+  if(type==='draft'&&!dT){alert('ใส่ชื่อทีมที่ Draft');return;}
+  const e={player,type,pts,note,ts:new Date().toISOString()};
+  if(type==='draft'){e.draftTeam=dT;e.draftFrom=dD;}
+  specialLog.push(e);
+  localStorage.setItem('wc2026_sp',JSON.stringify(specialLog));
+  document.getElementById('sp-pts').value='';
+  document.getElementById('sp-note').value='';
+  if(document.getElementById('sp-dt'))document.getElementById('sp-dt').value='';
+  renderSpecialLog();
+  if(cachedData)renderLB(cachedData.scores,cachedData.allMatches||[]);
+  alert(`บันทึกแล้ว ✅\n${player}: ${pts>=0?'+':''}${pts}${dT?' → '+dT:''}`);
+}
+function renderSpecialLog(){
+  const el=document.getElementById('sp-log');
+  if(!specialLog.length){el.innerHTML='<div style="font-size:11px;color:var(--mut)">ยังไม่มีรายการ</div>';return;}
+  el.innerHTML=[...specialLog].reverse().map((s,i)=>{
+    const idx=specialLog.length-1-i;
+    const d=new Date(s.ts).toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+    const clr=s.pts>=0?PCOL[oidx(s.player)]:'#c02020';
+    const eff=s.draftFrom?`มีผลตั้งแต่ ${new Date(s.draftFrom).toLocaleDateString('th-TH',{day:'numeric',month:'short'})}`:'' ;
+    return `<div class="log-r">
+      <div class="log-b">
+        <span style="font-weight:800;color:${clr}">${s.pts>=0?'+':''}${s.pts}</span>
+        <strong style="margin-left:4px">${PICONS[s.player]||''} ${s.player}</strong>
+        ${s.draftTeam?` → ${F(s.draftTeam)} ${s.draftTeam}`:''} ${s.note||s.type}
+        <div class="log-d">${d}${eff?` · <span style="color:var(--gold)">${eff}</span>`:''}</div>
+      </div>
+      <span class="log-del" onclick="delSpecial(${idx})">✕</span>
+    </div>`;
+  }).join('');
+}
+function delSpecial(idx){
+  if(!confirm('ลบรายการนี้?'))return;
+  specialLog.splice(idx,1);
+  localStorage.setItem('wc2026_sp',JSON.stringify(specialLog));
+  renderSpecialLog();
+  if(cachedData)renderLB(cachedData.scores,cachedData.allMatches||[]);
+}
+
+/* ── INIT ── */
+renderTeams();
+renderSpecialLog();
+loadData();
+setInterval(loadData,5*60*1000);
+</script>
+</body>
+</html>
